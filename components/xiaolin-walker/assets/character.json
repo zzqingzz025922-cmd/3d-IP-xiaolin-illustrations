@@ -6,7 +6,8 @@
     "asset": "walk.webp",
     "manifest": "walk.json",
     "timeline": "timeline.json",
-    "stridePx": 180
+    "stridePx": 180,
+    "poseFrames": [0, 7, 13, 19, 25, 30, 36, 42, 49, 55]
   },
   "display": {
     "width": 240,
@@ -21,6 +22,7 @@
     "asset": "jog.webp",
     "manifest": "jog.json",
     "timeline": "jog-timeline.json",
-    "stridePx": 210
+    "stridePx": 210,
+    "poseFrames": [43, 47, 3, 7, 13, 19, 24, 28, 32, 38]
   }
 }

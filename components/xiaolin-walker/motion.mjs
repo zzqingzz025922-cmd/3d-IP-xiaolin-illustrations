@@ -15,12 +15,40 @@ export function readGait(manifest, timeline, id = 'walk') {
   return { ...manifest, id, first, last, fps: timeline.fps, parameters };
 }
 
+export function matchGaitPhase(phase, from, to) {
+  const fromCount = from.last - from.first + 1;
+  const toCount = to.last - to.first + 1;
+  const fromPoses = from.poseFrames;
+  const toPoses = to.poseFrames;
+  if (!fromPoses || !toPoses || fromPoses.length !== toPoses.length) {
+    return phase / fromCount * toCount;
+  }
+
+  // The landmarks are listed in stride order, which may cross frame zero.
+  const wrap = (value, count) => ((value % count) + count) % count;
+  const frame = from.first + Math.floor(phase);
+  for (let i = 0; i < fromPoses.length; i++) {
+    const next = (i + 1) % fromPoses.length;
+    const span = wrap(fromPoses[next] - fromPoses[i], fromCount);
+    const offset = wrap(frame - fromPoses[i], fromCount);
+    if (offset < span) {
+      const targetSpan = wrap(toPoses[next] - toPoses[i], toCount);
+      const targetFrame = toPoses[i] + Math.round(offset / span * targetSpan);
+      return wrap(targetFrame - to.first, toCount);
+    }
+  }
+  return phase / fromCount * toCount;
+}
+
 export function advanceGait(gait, actualSpeed, seconds, media, stridePx, forceActive = false) {
   const speed = gait.speed + (actualSpeed - gait.speed) * (1 - Math.exp(-14 * seconds));
   if (!media) return { speed, walking: false, phase: gait.phase, rate: 0 };
   const walking = forceActive || (gait.walking ? speed >= media.parameters.stopSpeed : speed > media.parameters.startSpeed);
   const count = media.last - media.first + 1;
-  const rate = walking ? clamp(speed * count / (stridePx * media.fps), media.parameters.minRate, media.parameters.maxRate) : 0;
+  const targetRate = clamp(speed * count / (stridePx * media.fps), media.parameters.minRate, media.parameters.maxRate);
+  const rate = walking
+    ? gait.walking ? gait.rate + (targetRate - gait.rate) * (1 - Math.exp(-9 * seconds)) : targetRate
+    : 0;
   const phase = !gait.walking && walking ? media.parameters.entryFrame - media.first : walking ? (gait.phase + media.fps * rate * seconds) % count : gait.phase;
   return { speed, walking, phase, rate };
 }

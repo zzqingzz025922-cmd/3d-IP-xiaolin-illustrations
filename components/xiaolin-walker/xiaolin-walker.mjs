@@ -1,4 +1,4 @@
-import { advanceGait, readGait } from './motion.mjs';
+import { advanceGait, matchGaitPhase, readGait } from './motion.mjs';
 
 const DEFAULT_ASSETS = new URL('./assets/', import.meta.url);
 const emptyGait = () => ({ speed: 0, walking: false, phase: 0, rate: 0 });
@@ -158,7 +158,13 @@ export class XiaolinWalker extends BaseElement {
         const stride = gaitSpec.stridePx ?? adapter.stridePx;
         if (stride !== undefined && (!Number.isFinite(stride) || stride <= 0)) throw new Error('Invalid stride');
         if (image.naturalWidth !== adapter.columns * adapter.cellWidth || image.naturalHeight !== adapter.rows * adapter.cellHeight) throw new Error('Atlas size mismatch');
-        return { ...adapter, asset: atlasURL.href, stridePx: stride };
+        const poses = gaitSpec.poseFrames;
+        const poseFrames = Array.isArray(poses) && poses.length >= 2 &&
+          new Set(poses).size === poses.length &&
+          poses.every(frame => Number.isInteger(frame) && frame >= adapter.first && frame <= adapter.last) &&
+          poses.filter((frame, i) => frame > poses[(i + 1) % poses.length]).length === 1
+          ? poses : null;
+        return { ...adapter, asset: atlasURL.href, stridePx: stride, poseFrames };
       } catch (error) {
         if (signal.aborted) throw error;
         console.warn(`小林${id === 'jog' ? '小跑' : '走路'}动作暂不可用：${error.message}`);
@@ -235,13 +241,21 @@ export class XiaolinWalker extends BaseElement {
     else {
       const requested = this._motion.action;
       const next = this._media[requested] ? requested : this._media.walk ? 'walk' : this._media.jog ? 'jog' : null;
-      if (this._activeGait !== next) {
-        this._activeGait = next;
+      const selected = this._media[next];
+      const previous = this._media[this._activeGait];
+      const switching = previous && selected && previous !== selected && this._gait.walking;
+      if (switching) {
+        this._gait = {
+          ...this._gait,
+          phase: matchGaitPhase(this._gait.phase, previous, selected),
+          rate: this._gait.rate * previous.fps / selected.fps,
+        };
+      } else if (this._activeGait !== next) {
         this._gait = { ...emptyGait(), speed: this._gait.speed };
       }
-      const selected = this._media[next];
+      this._activeGait = next;
       const stride = selected ? (this._spec[next].stridePx || selected.stridePx || this._spec.display.width * .72) * this._width / this._spec.display.width : 180;
-      this._gait = advanceGait(this._gait, this._motion.speed, seconds, selected, stride, this._motion.forceActive);
+      this._gait = advanceGait(this._gait, this._motion.speed, switching ? 0 : seconds, selected, stride, this._motion.forceActive);
     }
     this.renderMotion();
     return this.getState();
