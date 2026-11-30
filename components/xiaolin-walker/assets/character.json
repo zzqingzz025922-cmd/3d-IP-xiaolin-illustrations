@@ -1,0 +1,26 @@
+{
+  "poster": "idle.png",
+  "walk": {
+    "ready": true,
+    "type": "atlas",
+    "asset": "walk.webp",
+    "manifest": "walk.json",
+    "timeline": "timeline.json",
+    "stridePx": 180
+  },
+  "display": {
+    "width": 240,
+    "height": 320
+  },
+  "sourceFacing": "right",
+  "footY": 0.95703125,
+  "rootX": 0.5725949794406716,
+  "jog": {
+    "ready": true,
+    "type": "atlas",
+    "asset": "jog.webp",
+    "manifest": "jog.json",
+    "timeline": "jog-timeline.json",
+    "stridePx": 210
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>小林走动组件</title>
+  <style>
+    * { box-sizing:border-box; } body { margin:0; min-height:100svh; padding:32px 20px; background:#f5f3ed; color:#252522; font:16px/1.6 system-ui,sans-serif; }
+    main { max-width:720px; margin:auto; } h1 { font-size:28px; margin:0 0 8px; } p { margin:0 0 20px; }
+    .canvas { display:grid; place-items:center; min-height:370px; border:1px solid #bdbbb5; border-radius:16px; background:#fffefa; transition:background .15s; }
+    .canvas.dark { background:#272c31; } .controls { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+    button { min-height:44px; padding:8px 15px; border:1px solid #93928b; border-radius:8px; font:inherit; background:#fffefa; color:#252522; cursor:pointer; }
+    button[aria-pressed="true"] { background:#252522; color:#fffefa; } button:focus-visible { outline:3px solid #4267c0; outline-offset:3px; } button:disabled { cursor:wait; opacity:.55; }
+    #status { margin-top:16px; font-size:14px; } @media(prefers-reduced-motion:reduce) { .canvas { transition:none; } }
+  </style>
+  <script type="module" src="./xiaolin-walker.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>小林走动组件</h1>
+    <p>透明角色，可独立嵌入页面。切换动作、朝向与背景查看效果。</p>
+    <div class="canvas" id="canvas"><xiaolin-walker id="walker" aria-label="小林角色" role="img"></xiaolin-walker></div>
+    <div class="controls" role="group" aria-label="角色动作">
+      <button data-action="idle" aria-pressed="true" disabled>站立</button>
+      <button data-action="walk" aria-pressed="false" disabled>走路</button>
+      <button data-action="jog" aria-pressed="false" disabled>小跑</button>
+    </div>
+    <div class="controls" role="group" aria-label="角色朝向">
+      <button data-direction="left" aria-pressed="false" disabled>向左</button>
+      <button data-direction="right" aria-pressed="true" disabled>向右</button>
+      <button id="pause" aria-pressed="false" disabled>暂停</button>
+      <button id="background" aria-pressed="false">深色背景</button>
+      <button id="retry" hidden>重新加载</button>
+    </div>
+    <p id="status" role="status">正在加载小林…</p>
+  </main>
+  <script type="module">
+    import './xiaolin-walker.mjs';
+    const walker = document.querySelector('#walker');
+    const status = document.querySelector('#status');
+    const pause = document.querySelector('#pause');
+    const retry = document.querySelector('#retry');
+    const controls = document.querySelectorAll('[data-action],[data-direction],#pause');
+    function describe() {
+      const state = walker.getState();
+      status.textContent = state.reducedMotion ? '系统已开启减少动态效果，当前展示站姿。' : !state.walkReady && !state.jogReady ? '动作资源暂不可用，当前展示站姿。' : `${state.walkReady ? '走路已就绪' : '走路暂不可用'} · ${state.jogReady ? '小跑已就绪' : '小跑暂不可用'}${state.paused ? ' · 已暂停' : ''}`;
+    }
+    walker.addEventListener('ready', () => { controls.forEach(button => button.disabled = false); retry.hidden = true; describe(); });
+    walker.addEventListener('loaderror', () => { status.textContent = '小林暂时没加载好，请重新加载。'; retry.hidden = false; });
+    document.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => {
+      walker.setMotion({ action:button.dataset.action, speed:button.dataset.action === 'jog' ? 180 : 48, forceActive:true });
+      document.querySelectorAll('[data-action]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      describe();
+    }));
+    document.querySelectorAll('[data-direction]').forEach(button => button.addEventListener('click', () => {
+      walker.setMotion({ direction:button.dataset.direction });
+      document.querySelectorAll('[data-direction]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    }));
+    pause.addEventListener('click', () => {
+      const paused = !walker.getState().paused;
+      paused ? walker.pause() : walker.resume();
+      pause.textContent = paused ? '继续' : '暂停'; pause.setAttribute('aria-pressed', String(paused)); describe();
+    });
+    document.querySelector('#background').addEventListener('click', event => {
+      const dark = document.querySelector('#canvas').classList.toggle('dark');
+      event.currentTarget.setAttribute('aria-pressed', String(dark)); event.currentTarget.textContent = dark ? '浅色背景' : '深色背景';
+    });
+    retry.addEventListener('click', () => { status.textContent = '正在加载小林…'; retry.hidden = true; walker.load(); });
+    matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change', describe);
+  </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "fps": 24,
+  "frameDuration": 0.041666666666666664,
+  "initialState": "jog-start",
+  "states": [
+    {
+      "id": "jog-start",
+      "hold": 0
+    },
+    {
+      "id": "jog-end",
+      "hold": 2.0
+    }
+  ],
+  "segments": [
+    {
+      "id": "jog",
+      "from": "jog-start",
+      "to": "jog-end",
+      "start": 0,
+      "hold": 2.0,
+      "endExclusive": 2.0416666666666665,
+      "curve": {
+        "type": "constant",
+        "rate": 1
+      }
+    }
+  ],
+  "loop": {
+    "firstFrame": 0,
+    "lastFrame": 48
+  },
+  "playbackParameters": {
+    "entryFrame": 0,
+    "minRate": 1.15,
+    "maxRate": 1.85,
+    "startSpeed": 18,
+    "stopSpeed": 8
+  },
+  "source": {
+    "video": "source/jog/master.mp4",
+    "sourceFrameStart": 21,
+    "sourceFrameEndExclusive": 70,
+    "framePolicy": "native"
+  }
+}

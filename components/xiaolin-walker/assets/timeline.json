@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "fps": 24.0,
+  "frameDuration": 0.041666666666666664,
+  "initialState": "idle",
+  "states": [
+    {
+      "id": "idle",
+      "hold": 0
+    },
+    {
+      "id": "walk-start",
+      "hold": 0
+    },
+    {
+      "id": "walk-end",
+      "hold": 2.5
+    }
+  ],
+  "segments": [
+    {
+      "id": "walk",
+      "from": "walk-start",
+      "to": "walk-end",
+      "start": 0,
+      "hold": 2.5,
+      "endExclusive": 2.5416666666666665,
+      "curve": {
+        "type": "constant",
+        "rate": 1
+      }
+    }
+  ],
+  "loop": {
+    "firstFrame": 0,
+    "lastFrame": 60
+  },
+  "walkParameters": {
+    "entryFrame": 0,
+    "minRate": 0.85,
+    "maxRate": 1.75,
+    "startSpeed": 18,
+    "stopSpeed": 8
+  },
+  "source": {
+    "video": "source/walk-master.mp4",
+    "sourceFrameStart": 17,
+    "sourceFrameEndExclusive": 78,
+    "framePolicy": "native"
+  }
+}
